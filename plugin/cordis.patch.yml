@@ -1,0 +1,4 @@
+- insert:
+    - id: dsh-memory
+      name: moon-memory
+      config: {}

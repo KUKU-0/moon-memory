@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "moon-memory",
+    "description": "Open the memo memory panel: in a conversation click Memory beside the title or above the composer; on any other main page click Memory at the bottom of the sidebar, below spending. View the current conversation's binding, position card, original and memory-note files, and daily organizing time; create or delete banks and import or roll back old conversations. After a new conversation is bound, new messages are written to the original text automatically—only visible user and assistant text is captured, thoughts are never invented, and the position card is not changed."
+  }
+}

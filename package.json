@@ -1,0 +1,69 @@
+{
+  "name": "moon-memory",
+  "version": "0.3.2",
+  "description": "给 AI 用的记忆库：原文只增不改、记忆条按天缩、位置卡每天重写。命令行 + 中英文 DSH 面板；新对话可自动落盘。",
+  "author": "KUKU",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KUKU-0/moon-memory.git"
+  },
+  "homepage": "https://github.com/KUKU-0/moon-memory#readme",
+  "bugs": {
+    "url": "https://github.com/KUKU-0/moon-memory/issues"
+  },
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20",
+    "dsh": "^0.2.2-rc.3 || ^0.3.0-rc.5 || ^0.4.0-rc.1"
+  },
+  "bin": {
+    "memo": "./memo.mjs"
+  },
+  "exports": {
+    ".": "./plugin/index.js",
+    "./client": "./plugin/client.js",
+    "./locale/*.json": "./plugin/locale/*.json",
+    "./icon": "./plugin/icon.svg",
+    "./memo": "./memo.mjs"
+  },
+  "files": [
+    "plugin/**",
+    "prompts/**",
+    "tools/**",
+    "models/**",
+    "test/**",
+    "memo.mjs",
+    "README.md",
+    "LICENSE",
+    "!**/*.bak*",
+    "!**/*.tmp",
+    "!**/*.md.bak*"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "memory",
+    "agent",
+    "context",
+    "cli"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./plugin/cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node test/run.mjs"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2"
+  }
+}

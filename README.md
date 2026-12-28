@@ -32,14 +32,14 @@
 
 - 对话标题栏出现 **● 记忆** 按钮；其他主页面在侧边栏页脚。
 - 面板里可以：看当前会话绑定、选库、看文件、设置每日整理时间、导入/撤回旧对话。
-- **新对话绑定后自动记录**（后台把原话存进库），不用每轮手动操作。
+- **新对话设为该库的最新对话后自动记录**（后台把原话存进库），不用每轮手动操作。
 
 > 没在插件市场里搜到，也可以直接用命令从 GitHub 仓库安装：
 > ```bash
 > dsh plugin --profile web add git+https://github.com/KUKU-0/moon-memory.git
 > ```
 
-**要求**：Node.js ≥ 20；DSH `0.2.2-rc.3`、`0.3.0-rc.5` 或 `0.4.0-rc.1` 及以上。
+**要求**：Node.js ≥ 22.15.0；DSH 需落在 `^0.2.2-rc.3`、`^0.3.0-rc.5` 或 `^0.4.0-rc.1` 范围内。
 
 ---
 
@@ -120,7 +120,7 @@
 
 **对话 → 写进原文库 → 每天收尾缩成记忆条、更新位置卡 → 聊到以前的事就检索 → 回原文取证 → 回答。**
 
-- 已绑定对话里的原话和回复，自动写进原文库。
+- 每个库里设为「最新对话」的那条绑定对话，原话和回复会自动写进原文库。
 - 每天到一个整理时间（默认 23:30），把当天的原文缩成记忆条，并更新位置卡。
 - 平时聊天不翻记忆；聊到以前的事时，才去搜原文和记忆条，命中后回原文把当时的对话和思考读一遍再回答。
 - 多个对话可以绑到同一个库；换新对话时，读最近的变化、原文、记忆条和位置卡，接着之前的记忆继续聊。
@@ -153,9 +153,9 @@
 
 | 内容 | 实现方式 |
 |---|---|
-| 命令行与安装 | Node.js 原生 ESM（无编译步骤），`memo` 可执行入口指向 `memo.mjs`；打包与插件元数据走 `package.json`、DSH bundle patch。运行时 npm 依赖只有 `@huggingface/transformers`，且只在向量检索时惰性加载；读写、哈希、解压和校验使用 Node 内置 `fs` / `path` / `crypto` / `zlib`。 |
-| 原文库与自动记录 | UTF-8 Markdown（`raw.md`）按日期、连续编号只增不改；DSH 插件 Host 每 2.5 秒轮询，适配 DSH 的 `session.v4.jsonl.zstd` 会话日志，用 Node `zlib` Zstandard 多帧解压，只取 user/assistant 消息里 `type=text` 的可见文字（跳过隐藏推理、工具参数、系统时间注入）。用每会话 `lastSeq` 和 SHA-256 内容计数去重、续写进度。 |
-| 记忆条（缩） | **不是本地摘要模型或向量聚类。** DSH 定时任务到点唤起当前 AI，按提示词读当天原文并写 `memory.md`；`shrink --day` 展开当日原文，`shrink --check` 和 `check` 做覆盖度、编号和「逐字原话引用」的确定性校验。 |
+| 命令行与安装 | Node.js 原生 ESM（无编译步骤），`memo` 可执行入口指向 `memo.mjs`；打包与插件元数据走 `package.json`、DSH bundle patch。运行时直接 npm 依赖只有 `@huggingface/transformers`，且只在向量检索或建索引时惰性加载（它会带入 `onnxruntime-node`、`onnxruntime-web`、`sharp` 等传递依赖）；读写、哈希、解压和校验使用 Node 内置 `fs` / `path` / `crypto` / `zlib`。会话日志的 Zstandard 解压使用 `zstdDecompressSync`，因此要求 Node.js ≥ 22.15.0。 |
+| 原文库与自动记录 | UTF-8 Markdown（`raw.md`）按日期、连续编号只增不改；DSH 插件 Host 每 2.5 秒轮询，适配 DSH 的 `session.v4.jsonl.zstd` 会话日志，用 Node `zlib` Zstandard 多帧解压，只取 user/assistant 消息里 `type=text` 的可见文字（跳过隐藏推理、工具参数、系统时间注入）。用每会话 `lastSeq` 和 SHA-256 内容计数去重、续写进度；只有该库「最新对话」的可见内容会录入。 |
+| 记忆条（缩） | **不是本地摘要模型或向量聚类。** DSH 定时任务以该库的「最新对话」为目标，到点唤起当前 AI，按提示词读当天原文并写 `memory.md`；`shrink --day` 展开当日原文，`shrink --check` 和 `check` 做覆盖度、编号和「逐字原话引用」的确定性校验。 |
 | 位置卡（摆） | AI 维护的约两百字 Markdown（`where.md`），每日整理时重写；`daily` 负责日期对齐、归档上一版和备份。它直接随上下文读，不依赖检索命中。 |
 | 库与会话绑定 | 一个目录就是一个库（`banks/<库名>/`）；`banks.json` 存会话→库的显式绑定和「当前会话」标记，不用 SQL。一个库可以绑多条对话，但面板里指定其中一条为「最新对话」，只有它写入原文库，防止旧对话串写。 |
 | DSH 面板 | 官方 Cordis bundle：Host 侧（Node ESM）通过 `ctx.connection` 注册 `/api/dsh-memo/*` 本地 JSON 路由并调用 CLI；Client 侧（`window.__ModuleLoader__` 加载的 React 组件，`useSyncExternalStore` 管理状态）通过 DSH 官方 slots、`ctx.locale` 中英资源、官方主题 CSS token 接入。没有独立前端服务或打包步骤。 |
@@ -182,7 +182,7 @@
 ## DSH 插件兼容性
 
 - 插件按 DSH 官方 bundle 规范打包（`dsh.bundle.patch`、Host `apply(ctx, config)`、Client `dsh.client`、`ctx.slots`、`ctx.locale` 与官方主题 token）。
-- 已实测 DSH `0.2.2-rc.3` 和 `0.3.0-rc.5`。`engines.dsh` 声明 `^0.2.2-rc.3 || ^0.3.0-rc.5 || ^0.4.0-rc.1`，覆盖 0.2.x、0.3.x 和 0.4.x（0.3.0 从 rc.5 起，0.4.0 从 rc.1 起）。其他版本未逐个实测。
+- 已实测 DSH `0.2.2-rc.3`、`0.3.0-rc.5` 和 `0.4.0-rc.1`。`engines.dsh` 声明 `^0.2.2-rc.3 || ^0.3.0-rc.5 || ^0.4.0-rc.1`，覆盖 0.2.x、0.3.x 和 0.4.x（0.3.0 从 rc.5 起，0.4.0 从 rc.1 起）。其他版本未逐个实测。
 - 核心 `memo` CLI 不依赖 DSH；DSH 专属功能包括面板、会话读取/导入、自动记录、每日整理定时任务。
 - 请通过 DSH 的插件安装机制安装，不要手动改 `cordis.patch.yml` 或猜 profile 目录。
 
